@@ -120,7 +120,7 @@
       flex-shrink: 0;
     }
 
-    /* Iframe Cropping Wrapper */
+    /* Iframe Container (uncropped for coordinate/focus testing) */
     .desmos-crop-container {
       width: 100%;
       flex: 1;
@@ -131,10 +131,10 @@
 
     .desmos-crop-container iframe {
       position: absolute;
-      top: -55px;
+      top: 0;
       left: 0;
       width: 100%;
-      height: calc(100% + 95px);
+      height: 100%;
       border: none;
     }
 
@@ -228,17 +228,17 @@
 
   <!-- Top Tab Bar -->
   <div class="tab-bar notranslate" role="tablist" aria-label="Math Digital Tools">
-    <button type="button" class="tab-button active" role="tab" aria-selected="true" onclick="switchTab(0)">Scientific Calculator</button>
-    <button type="button" class="tab-button" role="tab" aria-selected="false" onclick="switchTab(1)">Graphing Calculator</button>
-    <button type="button" class="tab-button" role="tab" aria-selected="false" onclick="switchTab(2)">Polypad</button>
-    <button type="button" class="tab-button" role="tab" aria-selected="false" onclick="switchTab(3)">GeoGebra</button>
-    <button type="button" class="tab-button" role="tab" aria-selected="false" onclick="switchTab(4)">Translate 🟢</button>
+    <button type="button" class="tab-button active" role="tab" aria-selected="true" onclick="switchTab(0, this)">Scientific Calculator</button>
+    <button type="button" class="tab-button" role="tab" aria-selected="false" onclick="switchTab(1, this)">Graphing Calculator</button>
+    <button type="button" class="tab-button" role="tab" aria-selected="false" onclick="switchTab(2, this)">Polypad</button>
+    <button type="button" class="tab-button" role="tab" aria-selected="false" onclick="switchTab(3, this)">GeoGebra</button>
+    <button type="button" class="tab-button" role="tab" aria-selected="false" onclick="switchTab(4, this)">Translate 🟢</button>
   </div>
 
   <!-- Content Panels -->
   <div class="tab-content-container">
 
-    <!-- Tab 0: Cropped Desmos Scientific Calculator -->
+    <!-- Tab 0: Desmos Scientific Calculator -->
     <div class="tab-panel active" role="tabpanel">
       <div class="instruction-banner">
         If needed, the <strong>wrench 🔧</strong> icon on the calculator can be used to increase the font size.
@@ -323,7 +323,15 @@
   <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async></script>
 
   <script>
-    function switchTab(index) {
+    let lastTabSwitchTime = 0;
+
+    function switchTab(index, buttonEl) {
+      const now = Date.now();
+      if (now - lastTabSwitchTime < 120) {
+        return;
+      }
+      lastTabSwitchTime = now;
+
       const tabs = document.querySelectorAll('.tab-button');
       const panels = document.querySelectorAll('.tab-panel');
 
@@ -336,10 +344,20 @@
       panels.forEach((panel, i) => {
         panel.classList.toggle('active', i === index);
       });
+
+      if (buttonEl && typeof buttonEl.blur === 'function') {
+        buttonEl.blur();
+      }
     }
 
-    // Intercept keyboard shortcuts without breaking native editing
+    // Intercept keyboard shortcuts and log keydown events for kiosk diagnosis
     document.addEventListener('keydown', (event) => {
+      console.log('[Kiosk Keydown]', {
+        key: event.key,
+        code: event.code,
+        target: event.target && event.target.tagName
+      });
+
       const key = event.key.toLowerCase();
       const ctrlOrCmd = event.ctrlKey || event.metaKey;
 
